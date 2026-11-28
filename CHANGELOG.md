@@ -2,6 +2,10 @@
 
 ### Fixed
 
+- `auth --print-url` followed by `auth --code` works: the PKCE verifier and state from the printed URL are saved (owner-only, 15-minute expiry) and reused, instead of a fresh verifier that Google always rejected. A redirect with a mismatched `state` is refused.
+- HTTP transport rejects requests with a foreign `Host` header (DNS rebinding), supports a bearer token via `GOOGLE_HEALTH_MCP_AUTH_TOKEN`, and refuses to bind a non-loopback host without one.
+- `google_health_exchange_code` now enforces `explicit_user_intent=true`, as its description already claimed, and is marked destructive because it replaces the local token.
+- A token lock left behind by a killed process (dead pid, or older than 2 minutes) is removed automatically instead of making every call time out.
 - `daily_summary`, `weekly_summary` and `wellness_context` resolve "today" (and, for `weekly_summary`, the trailing day windows) in the caller's `timezone` instead of UTC. A New York user asking in the evening no longer gets the next, still-empty UTC day.
 - Without `timezone`, these tools, `daily_rollup` and the summary resources use the wellness profile's timezone, then UTC.
 - `daily_rollup` accepts an optional `timezone` used when `start_date` or `end_date` is `today`.

@@ -9,6 +9,7 @@ import { runCliCommand } from "./cli/commands.js";
 import { registerGoogleHealthPrompts } from "./prompts/google-health-prompts.js";
 import { registerGoogleHealthResources } from "./resources/google-health-resources.js";
 import { installClientSafeToolSchemas } from "./services/client-safe-json-schema.js";
+import { buildHttpGuardConfig, isAllowedHostHeader, isAuthorized } from "./services/http-guard.js";
 import { registerGoogleHealthTools } from "./tools/google-health-tools.js";
 
 function createServer(): McpServer {
@@ -32,12 +33,27 @@ async function runStdio(): Promise<void> {
 
 async function runHttp(): Promise<void> {
   const app = express();
-  const host = process.env.GOOGLE_HEALTH_MCP_HOST ?? "127.0.0.1";
-  const port = Number(process.env.GOOGLE_HEALTH_MCP_PORT ?? 3000);
+  const guard = buildHttpGuardConfig(process.env);
+  const { host, port } = guard;
   const allowedOrigin = process.env.GOOGLE_HEALTH_MCP_ALLOWED_ORIGIN ?? `http://${host}:${port}`;
 
+  // Reject requests whose Host header is not ours (DNS rebinding) before doing any work.
+  app.use((req, res, next) => {
+    if (!isAllowedHostHeader(req.headers.host, guard)) {
+      res.status(421).json({ error: "Host not allowed. Add it to GOOGLE_HEALTH_MCP_ALLOWED_HOSTS if intended." });
+      return;
+    }
+    next();
+  });
   app.use(express.json({ limit: "1mb" }));
   app.use(cors({ origin: allowedOrigin }));
+  app.use("/mcp", (req, res, next) => {
+    if (!isAuthorized(req.headers.authorization, guard)) {
+      res.status(401).set("WWW-Authenticate", "Bearer").json({ jsonrpc: "2.0", error: { code: -32001, message: "Unauthorized" }, id: null });
+      return;
+    }
+    next();
+  });
 
   app.get("/health", (_req, res) => {
     res.json({ ok: true, name: SERVER_NAME, version: SERVER_VERSION });
