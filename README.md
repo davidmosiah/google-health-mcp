@@ -80,9 +80,9 @@ Env: `GOOGLE_HEALTH_MCP_HOST`, `GOOGLE_HEALTH_MCP_PORT`, `GOOGLE_HEALTH_MCP_TRAN
 
 Requests whose `Host` header is not the bound address are rejected (DNS-rebinding
 protection); add reverse-proxy hostnames with `GOOGLE_HEALTH_MCP_ALLOWED_HOSTS`.
-Set `GOOGLE_HEALTH_MCP_AUTH_TOKEN` (32+ characters) to require
-`Authorization: Bearer <token>` on `/mcp`. Binding to a non-loopback host without
-a token is refused, because `/mcp` returns health data.
+Optionally set `GOOGLE_HEALTH_MCP_AUTH_TOKEN` (32+ characters) to require
+`Authorization: Bearer <token>` on `/mcp`, so other local processes cannot read
+health data.
 
 
 <!-- /delx-wellness header v2 -->
@@ -385,3 +385,7 @@ npx -y google-health-mcp-unofficial call google_health_connection_status --json 
 ```
 
 Copy `skill/SKILL.md` into your agent skills dir.
+
+## Release migration
+
+Before upgrading to 0.8.0, review the [compatibility and migration notes](docs/migration-0.8.0.md).

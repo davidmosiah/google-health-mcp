@@ -3,9 +3,28 @@
 ### Fixed
 
 - `auth --print-url` followed by `auth --code` works: the PKCE verifier and state from the printed URL are saved (owner-only, 15-minute expiry) and reused, instead of a fresh verifier that Google always rejected. A redirect with a mismatched `state` is refused.
-- HTTP transport rejects requests with a foreign `Host` header (DNS rebinding), supports a bearer token via `GOOGLE_HEALTH_MCP_AUTH_TOKEN`, and refuses to bind a non-loopback host without one.
+- HTTP transport rejects requests with a foreign `Host` header (DNS rebinding) and supports an optional bearer token via `GOOGLE_HEALTH_MCP_AUTH_TOKEN`. Binding stays loopback-only.
 - `google_health_exchange_code` now enforces `explicit_user_intent=true`, as its description already claimed, and is marked destructive because it replaces the local token.
 - A token lock left behind by a killed process (dead pid, or older than 2 minutes) is removed automatically instead of making every call time out.
+
+## 0.8.0 - 2026-11-02
+
+### Security and compatibility
+
+- Release the merged input, profile-storage and local-only HTTP hardening. Unsafe remote HTTP bindings, invalid/oversized profile values, profile symlinks, compressed requests and excessive tool arguments are rejected.
+- Authenticated responses are not served from the legacy cross-account cache. Existing cache files are not automatically removed.
+- This pre-1.0 minor release includes compatibility restrictions; see [the migration guide](docs/migration-0.8.0.md).
+- Align package, server and runtime release metadata; expand the existing CI matrix to Node.js 20/22/24 without changing permissions.
+
+### Previously unreleased changes
+
+### Previously unreleased changes
+
+- Update vulnerable dependencies and explicitly bound tool arguments to 10,000 elements.
+- Reject compressed HTTP request bodies; add synthetic stdio/HTTP input-limit regressions.
+
+### Fixed
+
 - `daily_summary`, `weekly_summary` and `wellness_context` resolve "today" (and, for `weekly_summary`, the trailing day windows) in the caller's `timezone` instead of UTC. A New York user asking in the evening no longer gets the next, still-empty UTC day.
 - Without `timezone`, these tools, `daily_rollup` and the summary resources use the wellness profile's timezone, then UTC.
 - `daily_rollup` accepts an optional `timezone` used when `start_date` or `end_date` is `today`.
@@ -29,7 +48,7 @@ Skill layer ships in-package (`skill/SKILL.md`). Agents can use MCP tools **or**
 - OAuth authorization now uses PKCE S256 and 128-bit state (was 32-bit).
 - Local OAuth token files are gitignored so they cannot be committed.
 
-## Unreleased (OSS-100)
+### Previously unreleased changes
 
 ### Added
 - Coverage report template + issue form; headless auth walkthrough; clinical/dense policies; first-call FAQ.

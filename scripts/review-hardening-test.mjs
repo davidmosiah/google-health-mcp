@@ -72,7 +72,7 @@ function request(port, { host, auth } = {}) {
     encoding: 'utf8', timeout: 10_000
   });
   assert.notEqual(refused.status, 0, 'non-loopback bind without a token must not start');
-  assert.match(refused.stderr, /without authentication/);
+  assert.match(refused.stderr, /requires loopback|without authentication/);
 }
 
 // ---------- pending PKCE verifier for --print-url / --code ----------

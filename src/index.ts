@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { localHttpHost, formatLocalHttpOrigin } from "./services/local-http-host.js";
 import cors from "cors";
 import express from "express";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -16,7 +17,7 @@ function createServer(): McpServer {
   const server = new McpServer({
     name: SERVER_NAME,
     version: SERVER_VERSION
-  });
+  }, { maxToolInputElements: 10_000 });
 
   registerGoogleHealthTools(server);
   registerGoogleHealthResources(server);
@@ -33,9 +34,14 @@ async function runStdio(): Promise<void> {
 
 async function runHttp(): Promise<void> {
   const app = express();
-  const guard = buildHttpGuardConfig(process.env);
-  const { host, port } = guard;
-  const allowedOrigin = process.env.GOOGLE_HEALTH_MCP_ALLOWED_ORIGIN ?? `http://${host}:${port}`;
+  const configuredHost = process.env.GOOGLE_HEALTH_MCP_HOST ?? "127.0.0.1";
+  const host = localHttpHost(configuredHost);
+  const originHost = configuredHost.toLowerCase() === "localhost" ? "localhost" : host;
+  const port = Number(process.env.GOOGLE_HEALTH_MCP_PORT ?? 3000);
+  const allowedOrigin = process.env.GOOGLE_HEALTH_MCP_ALLOWED_ORIGIN ?? formatLocalHttpOrigin(originHost, port);
+  // Binding is loopback-only (localHttpHost throws otherwise); the guard adds the
+  // Host-header check against DNS rebinding and the optional bearer token.
+  const guard = buildHttpGuardConfig({ ...process.env, GOOGLE_HEALTH_MCP_HOST: host });
 
   // Reject requests whose Host header is not ours (DNS rebinding) before doing any work.
   app.use((req, res, next) => {
@@ -45,7 +51,7 @@ async function runHttp(): Promise<void> {
     }
     next();
   });
-  app.use(express.json({ limit: "1mb" }));
+  app.use(express.json({ limit: "1mb", inflate: false }));
   app.use(cors({ origin: allowedOrigin }));
   app.use("/mcp", (req, res, next) => {
     if (!isAuthorized(req.headers.authorization, guard)) {
@@ -83,7 +89,7 @@ async function runHttp(): Promise<void> {
   });
 
   app.listen(port, host, () => {
-    console.error(`${SERVER_NAME} HTTP transport listening on http://${host}:${port}/mcp`);
+    console.error(`${SERVER_NAME} HTTP transport listening on ${formatLocalHttpOrigin(host, port)}/mcp`);
   });
 }
 
