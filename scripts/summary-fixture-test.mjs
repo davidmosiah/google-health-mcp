@@ -22,7 +22,14 @@ const fakeClient = {
       return { dataPoints: [{ sleep: { summary: { minutesAsleep: '430' } } }] };
     }
     if (dataType === 'daily-heart-rate-variability') {
-      return { dataPoints: [{ dailyHeartRateVariability: { rmssd: 48.2 } }] };
+      // Google Health v4 DailyHeartRateVariability shape (synthetic values).
+      return { dataPoints: [{ dailyHeartRateVariability: {
+        date: { year: 2026, month: 8, day: 2 },
+        averageHeartRateVariabilityMilliseconds: 48.2,
+        nonRemHeartRateBeatsPerMinute: '61',
+        entropy: 2.4,
+        deepSleepRootMeanSquareOfSuccessiveDifferencesMilliseconds: 55.5
+      } }] };
     }
     throw new Error(`unexpected reconcile ${dataType}`);
   }
@@ -37,6 +44,9 @@ assert.equal(daily.scorecard.resting_heart_rate, 58);
 assert.equal(daily.scorecard.calories_out, 2400);
 assert.equal(daily.scorecard.active_zone_minutes, 60);
 assert.equal(daily.scorecard.weight_kg, 80);
+// HRV is the average RMSSD (averageHeartRateVariabilityMilliseconds), not the deep-sleep RMSSD.
+assert.equal(daily.scorecard.hrv_rmssd, 48.2);
+assert.equal(daily.data_quality.missing_or_failed.hrv, false);
 assert.ok(daily.diagnostic.action_candidates.length >= 2);
 
 // issue #19 / @maxgow on #3: daily summary must use kind-correct filter members
@@ -53,6 +63,7 @@ const weekly = await buildWeeklySummary(fakeClient, { days: 7, compare_days: 7, 
 assert.equal(weekly.kind, 'weekly_summary');
 assert.equal(weekly.scorecard.current.days, 7);
 assert.equal(weekly.scorecard.current.avg_sleep_hours, 7.17);
+assert.equal(weekly.scorecard.current.avg_hrv_rmssd, 48.2);
 assert.ok(weekly.diagnostic.bottlenecks.length >= 1);
 
 const context = await buildWellnessContext(fakeClient, { days: 7, timezone: 'UTC' });
