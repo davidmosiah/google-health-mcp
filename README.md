@@ -32,10 +32,7 @@
 >
 > Or wire it standalone into Claude Desktop / Cursor / ChatGPT Desktop &mdash; see the install section below.
 
-> **What's new in 0.7.3 (2026-08-03):** headless OAuth (`auth --manual`) for SSH /
-> containers / WSL · real-account rollup/filter fixes from external testers ·
-> opt-in `clinical` scopes for ECG/IRN · pins live in Hermes/living-body.
-> Full notes in [CHANGELOG.md](CHANGELOG.md).
+> **What's new in 0.8.0 (2026-11-05):** local-only loopback HTTP hardening, validated/bounded profiles (256 KiB, symlink rejection), input limits & compressed-body rejection, timezone-aware `daily_summary` / `weekly_summary` / `daily_rollup`, PKCE S256 + 128-bit state, headless OAuth (`auth --manual`), and dual MCP/CLI [`skill/SKILL.md`](skill/SKILL.md) surface. See [migration notes](docs/migration-0.8.0.md) · [CHANGELOG.md](CHANGELOG.md).
 
 ## Highest-leverage contribution — real-account coverage
 
@@ -59,7 +56,7 @@ health measurements. A static preflight is available before OAuth with
 | Action | Link |
 | --- | --- |
 | Star if the project earned it | [stargazers](https://github.com/davidmosiah/google-health-mcp/stargazers) |
-| Docs GFI — headless auth walkthrough | [#22](https://github.com/davidmosiah/google-health-mcp/issues/22) |
+| Headless auth walkthrough (SSH / WSL / containers) | [docs/headless-auth-walkthrough.md](docs/headless-auth-walkthrough.md) |
 | Compose with other wearables | [`delx-living-body`](https://github.com/davidmosiah/delx-living-body) |
 | One-command Hermes pack | [`delx-wellness-hermes`](https://github.com/davidmosiah/delx-wellness-hermes) |
 | Full registry | [`delx-wellness`](https://github.com/davidmosiah/delx-wellness) |
@@ -110,7 +107,7 @@ npx -y google-health-mcp-unofficial auth                        # OAuth, tokens 
 npx -y google-health-mcp-unofficial doctor                      # verifies you're ready
 ```
 
-`doctor --live` calls safe Google Health identity/profile/settings endpoints after auth to prove the API is reachable — the connection proof for this beta. That does **not** prove Claude Desktop can invoke tools: Desktop validates `outputSchema` as JSON Schema 2020-12. Use `google-health-mcp-unofficial@0.7.6+` (see [#23](https://github.com/davidmosiah/google-health-mcp/issues/23)). Full install details (scope presets, MFA, recovery) are in the [Install section](#install) below.
+`doctor --live` calls safe Google Health identity/profile/settings endpoints after auth to prove the API is reachable — the connection proof for this beta. That does **not** prove Claude Desktop can invoke tools: Desktop validates `outputSchema` as JSON Schema 2020-12. Use `google-health-mcp-unofficial@0.7.6+` (current: `0.8.0`; see [#23](https://github.com/davidmosiah/google-health-mcp/issues/23)). Full install details (scope presets, MFA, recovery) are in the [Install section](#install) below.
 
 ## Try it with your agent
 
@@ -138,7 +135,7 @@ Start here:
 
 - `google_health_connection_status` — local config, token, scope and client readiness
 - `google_health_data_inventory` — supported domains, scopes, data type naming and agent flow
-- `google_health_data_type_coverage` — static coverage plan, or explicit live read-only validation for issue #21
+- `google_health_data_type_coverage` — static coverage plan, or explicit live read-only validation for [issue #2](https://github.com/davidmosiah/google-health-mcp/issues/2)
 - `google_health_daily_summary` — daily beta summary from rollups and reconciled streams
 - `google_health_weekly_summary` — weekly beta review
 - `google_health_privacy_audit` — what is stored locally and what is sent to Google
@@ -217,7 +214,7 @@ The highest-leverage contribution right now is real setup feedback from Fitbit, 
 If you can test with a real account:
 
 - Run `npx -y google-health-mcp-unofficial doctor` and confirm the OAuth flow is clear.
-- Run `npx -y google-health-mcp-unofficial support --feedback --json` and paste the anonymous bundle into issue #4.
+- Run `npx -y google-health-mcp-unofficial support --feedback --json` and paste the anonymous bundle into [issue #2](https://github.com/davidmosiah/google-health-mcp/issues/2) (or a new issue).
 - Run `npx -y google-health-mcp-unofficial coverage --json` for the static coverage plan.
 - After OAuth, run `npx -y google-health-mcp-unofficial coverage --live --json` and paste the reviewed, redacted report into [issue #2](https://github.com/davidmosiah/google-health-mcp/issues/2).
 - Try `google_health_connection_status`, `google_health_data_inventory` and `google_health_daily_summary` from your MCP client.
@@ -226,10 +223,9 @@ If you can test with a real account:
 
 Useful links:
 
-- [Beta testers wanted](https://github.com/davidmosiah/google-health-mcp/issues/2)
+- [Beta testers & new coverage reports (#2)](https://github.com/davidmosiah/google-health-mcp/issues/2)
 - [Proof loop status (honest 1/2)](docs/proof-loop-status.md)
-- [Beta testers / new coverage](https://github.com/davidmosiah/google-health-mcp/issues/2)
-- [MCP client setup feedback](https://github.com/davidmosiah/google-health-mcp/issues/4)
+- [Headless auth walkthrough](docs/headless-auth-walkthrough.md)
 - [Beta feedback guide](docs/beta-feedback.md)
 - [Data coverage harness](docs/data-coverage.md)
 - [Anonymous setup feedback](docs/setup-feedback.md)
@@ -279,9 +275,9 @@ If setup gets stuck:
 ```bash
 npx -y google-health-mcp-unofficial doctor --fix       # repairs local config/token permissions (chmod 600 where supported)
 npx -y google-health-mcp-unofficial doctor --live      # calls safe identity/profile/settings endpoints to prove the API is reachable
-npx -y google-health-mcp-unofficial coverage --live --json # redacted read-only data-type coverage for issue #21
+npx -y google-health-mcp-unofficial coverage --live --json # redacted read-only data-type coverage for issue #2
 npx -y google-health-mcp-unofficial support --redacted # copy-paste support bundle, no tokens/secrets/measurements
-npx -y google-health-mcp-unofficial support --feedback --json # anonymous setup feedback for issue #4
+npx -y google-health-mcp-unofficial support --feedback --json # anonymous setup feedback for issue #2 or a new issue
 ```
 
 Standalone MCP config:
@@ -338,13 +334,13 @@ The full [Delx Wellness](https://wellness.delx.ai) connector library:
 | Provider | Package | Repo |
 |---|---|---|
 | WHOOP | [`whoop-mcp-unofficial`](https://www.npmjs.com/package/whoop-mcp-unofficial) | [whoop-mcp](https://github.com/davidmosiah/whoop-mcp) |
-| Oura | [`oura-mcp-unofficial`](https://www.npmjs.com/package/oura-mcp-unofficial) | [ouramcp](https://github.com/davidmosiah/ouramcp) |
+| Oura | [`oura-mcp-unofficial`](https://www.npmjs.com/package/oura-mcp-unofficial) | [oura-mcp](https://github.com/davidmosiah/oura-mcp) |
 | Garmin | [`garmin-mcp-unofficial`](https://www.npmjs.com/package/garmin-mcp-unofficial) | [garmin-mcp](https://github.com/davidmosiah/garmin-mcp) |
 | Strava | [`strava-mcp-unofficial`](https://www.npmjs.com/package/strava-mcp-unofficial) | [strava-mcp](https://github.com/davidmosiah/strava-mcp) |
-| Fitbit | [`fitbit-mcp-unofficial`](https://www.npmjs.com/package/fitbit-mcp-unofficial) | [fitbitmcp](https://github.com/davidmosiah/fitbitmcp) |
-| Withings | [`withings-mcp-unofficial`](https://www.npmjs.com/package/withings-mcp-unofficial) | [withingsmcp](https://github.com/davidmosiah/withingsmcp) |
+| Fitbit | [`fitbit-mcp-unofficial`](https://www.npmjs.com/package/fitbit-mcp-unofficial) | [fitbit-mcp](https://github.com/davidmosiah/fitbit-mcp) |
+| Withings | [`withings-mcp-unofficial`](https://www.npmjs.com/package/withings-mcp-unofficial) | [withings-mcp](https://github.com/davidmosiah/withings-mcp) |
 | Apple Health | [`apple-health-mcp-unofficial`](https://www.npmjs.com/package/apple-health-mcp-unofficial) | [apple-health-mcp](https://github.com/davidmosiah/apple-health-mcp) |
-| Polar | [`polar-mcp-unofficial`](https://www.npmjs.com/package/polar-mcp-unofficial) | [polarmcp](https://github.com/davidmosiah/polarmcp) |
+| Polar | [`polar-mcp-unofficial`](https://www.npmjs.com/package/polar-mcp-unofficial) | [polar-mcp](https://github.com/davidmosiah/polar-mcp) |
 | Nourish (nutrition) | [`wellness-nourish`](https://www.npmjs.com/package/wellness-nourish) | [wellness-nourish](https://github.com/davidmosiah/wellness-nourish) |
 
 **One-command setup for Hermes** — preconfigures every connector above plus wellness skills + onboarding: [`delx-wellness-hermes`](https://github.com/davidmosiah/delx-wellness-hermes).
