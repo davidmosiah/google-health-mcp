@@ -1,3 +1,12 @@
+## Unreleased
+
+### Fixed
+
+- `auth --print-url` followed by `auth --code` works: the PKCE verifier and state from the printed URL are saved (owner-only, 15-minute expiry) and reused, instead of a fresh verifier that Google always rejected. A redirect with a mismatched `state` is refused.
+- HTTP transport rejects requests with a foreign `Host` header (DNS rebinding) and supports an optional bearer token via `GOOGLE_HEALTH_MCP_AUTH_TOKEN`. Binding stays loopback-only.
+- `google_health_exchange_code` now enforces `explicit_user_intent=true`, as its description already claimed, and is marked destructive because it replaces the local token.
+- A token lock left behind by a killed process (dead pid, or older than 2 minutes) is removed automatically instead of making every call time out.
+
 ## 0.8.0 - 2026-11-02
 
 ### Security and compatibility
