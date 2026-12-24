@@ -155,7 +155,8 @@ function dailyStats(bundle: Awaited<ReturnType<typeof dailyBundle>>) {
   const azmVal = activeZoneTotal(activeZoneMinutes);
   const sleepVal = sleepMinutes(reconciled(bundle.sleep));
   const heartVal = findNestedNumber(heartPoint, ["beatsPerMinute", "bpm", "value", "restingHeartRate"]);
-  const hrvVal = findNestedNumber(hrvPoint, ["rmssd", "rmssdMillis", "value"]);
+  // DailyHeartRateVariability.averageHeartRateVariabilityMilliseconds is the day's RMSSD in ms.
+  const hrvVal = findNestedNumber(hrvPoint, ["averageHeartRateVariabilityMilliseconds", "rmssd", "rmssdMillis", "value"]);
   const weightVal = weightKg(weight);
 
   return {
