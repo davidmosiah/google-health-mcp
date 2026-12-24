@@ -77,6 +77,7 @@ export const AuthUrlInputSchema = z.object({
 export const ExchangeCodeInputSchema = z.object({
   code: z.string().min(1).describe("OAuth authorization code, or a full redirect URL containing ?code=..."),
   code_verifier: z.string().min(1).describe("PKCE code verifier from google_health_get_auth_url."),
+  explicit_user_intent: z.boolean().optional().describe("Must be true after the user explicitly asked to connect Google Health. Exchanging a code replaces any existing local token."),
   response_format: ResponseFormatSchema
 }).strict();
 
