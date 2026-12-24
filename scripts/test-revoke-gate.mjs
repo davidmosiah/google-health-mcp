@@ -10,7 +10,7 @@ const client = new Client({ name: "revoke-gate-test", version: "0.0.0" });
 const transport = new StdioClientTransport({
   command: "node",
   args: ["dist/index.js"],
-  env: { ...process.env, HOME: homeDir },
+  env: { ...process.env, HOME: homeDir, USERPROFILE: homeDir },
 });
 await client.connect(transport);
 try {

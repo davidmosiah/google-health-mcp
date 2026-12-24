@@ -98,17 +98,20 @@ try {
     encoding: 'utf8',
     env: {
       PATH: process.env.PATH,
-      HOME: dir
+      HOME: dir,
+      USERPROFILE: dir
     }
   });
   assert.equal(typo.status, 1);
   assert.match(typo.stderr, /Unknown command: docter/);
 
+  // os.homedir() reads USERPROFILE on Windows, so set it with HOME or the real local config leaks in.
   const authWithoutEnv = spawnSync(process.execPath, ['dist/index.js', 'auth', '--no-open'], {
     encoding: 'utf8',
     env: {
       PATH: process.env.PATH,
-      HOME: dir
+      HOME: dir,
+      USERPROFILE: dir
     }
   });
   assert.equal(authWithoutEnv.status, 1);
@@ -322,7 +325,7 @@ try {
   }
   for (const [cacheFlag, configured] of [['true', true], ['false', false]]) {
     const humanDoctor = spawnSync(process.execPath, ['dist/index.js', 'doctor', '--home-dir', dir], {
-      encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, GOOGLE_HEALTH_CACHE: cacheFlag }
+      encoding: 'utf8', env: { PATH: process.env.PATH, HOME: dir, USERPROFILE: dir, GOOGLE_HEALTH_CACHE: cacheFlag }
     });
     assert.equal(humanDoctor.status, 0, humanDoctor.stderr);
     assert.match(humanDoctor.stdout, /Cache[^\n]*disabled/i);
