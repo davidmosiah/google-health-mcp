@@ -1,3 +1,9 @@
+## Unreleased
+
+### Fixed
+
+- A server process killed while renewing the Google sign-in (the client quit, a crash, a power loss) no longer leaves `tokens.json.lock` behind to block every later renewal until it is deleted by hand. The lock now records its owner and a heartbeat: a waiter takes over a lock whose process no longer exists, or whose heartbeat stopped for 10 seconds, while a live holder keeps its lock. Covered by `npm run test:token-lock`.
+
 ## 0.8.0 - 2026-11-02
 
 ### Security and compatibility
