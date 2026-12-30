@@ -4,6 +4,8 @@ import type { GoogleHealthTokenSet } from "../types.js";
 
 const LOCK_RETRY_MS = 250;
 const LOCK_TIMEOUT_MS = 15_000;
+/** A lock older than this is assumed abandoned; a token refresh takes seconds. */
+const STALE_LOCK_MS = 120_000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -40,6 +42,29 @@ export class TokenStore {
     });
   }
 
+  /**
+   * Remove the lock file if its owner is gone (killed mid-refresh) or it is far
+   * older than any refresh could take. Without this a crash leaves the lock
+   * behind and every later call times out until the file is deleted by hand.
+   *
+   * @returns true when a stale lock was removed and acquisition should retry.
+   */
+  private async removeStaleLock(now = Date.now()): Promise<boolean> {
+    let text: string;
+    let mtimeMs: number;
+    try {
+      [text, { mtimeMs }] = await Promise.all([fs.readFile(this.lockPath, "utf8"), fs.stat(this.lockPath)]);
+    } catch {
+      return false; // Released between our open() and here; just retry normally.
+    }
+    const pid = Number.parseInt(text.split("\n")[0] ?? "", 10);
+    // An empty file means the owner has not written its pid yet; trust it unless very old.
+    const ownerGone = Number.isInteger(pid) && pid > 0 && pid !== process.pid && !isProcessAlive(pid);
+    if (!ownerGone && now - mtimeMs < STALE_LOCK_MS) return false;
+    await fs.unlink(this.lockPath).catch(() => undefined);
+    return true;
+  }
+
   async withLock<T>(fn: () => Promise<T>): Promise<T> {
     await fs.mkdir(dirname(this.lockPath), { recursive: true, mode: 0o700 });
     const start = Date.now();
@@ -50,6 +75,7 @@ export class TokenStore {
         handle = await fs.open(this.lockPath, constants.O_CREAT | constants.O_EXCL | constants.O_RDWR, 0o600);
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+        if (await this.removeStaleLock()) continue;
         if (Date.now() - start > LOCK_TIMEOUT_MS) {
           throw new Error(`Timed out waiting for token lock: ${this.lockPath}`);
         }
@@ -64,5 +90,15 @@ export class TokenStore {
       await handle.close().catch(() => undefined);
       await fs.unlink(this.lockPath).catch(() => undefined);
     }
+  }
+}
+
+function isProcessAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    // EPERM: the process exists but belongs to another user.
+    return (error as NodeJS.ErrnoException).code === "EPERM";
   }
 }

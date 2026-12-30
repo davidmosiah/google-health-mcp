@@ -20,6 +20,17 @@ try {
   });
   const omitText = JSON.stringify(omit) + (omit.content?.map((c) => c.text || "").join("") || "");
   assert.match(omitText, /USER_ACTION_REQUIRED|explicit_user_intent/i);
+
+  // exchange_code overwrites the local token, so it is gated the same way.
+  const exchange = await client.callTool({
+    name: "google_health_exchange_code",
+    arguments: { code: "abc", code_verifier: "v", response_format: "json" },
+  });
+  const exchangeText = JSON.stringify(exchange);
+  assert.match(exchangeText, /USER_ACTION_REQUIRED/);
+  const tools = await client.listTools();
+  const exchangeTool = tools.tools.find((tool) => tool.name === "google_health_exchange_code");
+  assert.equal(exchangeTool.annotations.destructiveHint, true, "exchange_code must prompt for approval in clients");
   console.log(JSON.stringify({ ok: true, suite: "revoke-gate" }, null, 2));
 } finally {
   await client.close();

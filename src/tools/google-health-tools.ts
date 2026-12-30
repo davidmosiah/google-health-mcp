@@ -229,9 +229,15 @@ export function registerGoogleHealthTools(server: McpServer): void {
     description: "Exchange a Google OAuth authorization code for local tokens. Tokens are stored locally with 0600 permissions and are never returned. Gated: requires explicit user intent — agents must not call this autonomously.",
     inputSchema: ExchangeCodeInputSchema.shape,
     outputSchema: ExchangeCodeOutputSchema.shape,
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true }
+    // destructiveHint: a successful exchange overwrites the existing token file.
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true }
   }, async (params) => {
     try {
+      if (params.explicit_user_intent !== true) {
+        return makeError(
+          "USER_ACTION_REQUIRED: explicit_user_intent must be true to exchange an OAuth code. Ask the user to confirm they want to connect Google Health first."
+        );
+      }
       const result = await client().exchangeCode(params.code, params.code_verifier);
       const output = { ...result, note: "Token values were stored locally and intentionally omitted from this response." };
       return makeResponse(output, params.response_format, bulletList("Google Health OAuth Exchange", output));

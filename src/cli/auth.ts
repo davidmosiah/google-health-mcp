@@ -20,6 +20,7 @@ import { createInterface } from "node:readline";
 import { getConfig } from "../services/config.js";
 import { GoogleHealthClient } from "../services/google-health-client.js";
 import { detectHeadlessEnvironment, type HeadlessDetection } from "../services/headless.js";
+import { clearPendingAuth, loadPendingAuth, savePendingAuth } from "../services/pending-auth.js";
 
 export { detectHeadlessEnvironment, type HeadlessDetection };
 
@@ -149,10 +150,17 @@ export async function runAuthCommand(args: string[]): Promise<number> {
 
   // Fully non-interactive: the operator already completed the consent screen.
   if (options.code) {
-    return finishAuth(client, parsePastedRedirect(options.code), options.json, codeVerifier);
+    // The code usually comes from an earlier `--print-url` run, whose PKCE
+    // verifier was saved; a fresh verifier would never match its challenge.
+    const pending = await loadPendingAuth(config.tokenPath);
+    const input = parsePastedRedirect(options.code, pending?.state);
+    const result = await finishAuth(client, input, options.json, pending?.codeVerifier ?? codeVerifier);
+    await clearPendingAuth(config.tokenPath);
+    return result;
   }
 
   if (options.printUrl) {
+    await savePendingAuth(config.tokenPath, { state, codeVerifier });
     console.log(authUrl);
     return 0;
   }
