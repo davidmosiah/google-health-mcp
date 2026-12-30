@@ -7,7 +7,7 @@
 
 <h3 align="center">
   Read user-authorized Google Health API v4 data &mdash; Fitbit, Pixel Watch and partners &mdash; locally via OAuth. <strong>Beta</strong>.<br>
-  Local-first MCP server &mdash; <strong>tokens never leave your machine</strong>.
+  Local-first MCP server. <strong>Keep credentials out of chat and authorize access locally.</strong>
 </h3>
 
 <p align="center">
@@ -23,14 +23,28 @@
   <a href="https://github.com/davidmosiah/google-health-mcp/stargazers"><img src="https://img.shields.io/github/stars/davidmosiah/google-health-mcp?style=for-the-badge&labelColor=0F172A&color=FBBF24&logo=github" alt="GitHub stars" /></a>
   <a href="https://modelcontextprotocol.io"><img src="https://img.shields.io/badge/BUILT_FOR-MCP-7C3AED?style=for-the-badge&labelColor=0F172A" alt="Built for MCP" /></a>
   <a href="https://github.com/davidmosiah/delx-wellness/blob/main/docs/release-index.md"><img src="https://img.shields.io/badge/VERIFIED-release_index-0EA5A3?style=for-the-badge&labelColor=0F172A" alt="Verified release index" /></a>
-  <a href="https://github.com/davidmosiah/delx-wellness-hermes"><img src="https://img.shields.io/badge/HERMES-one--command_setup-10B981?style=for-the-badge&labelColor=0F172A" alt="Hermes one-command setup" /></a>
+  <a href="https://github.com/davidmosiah/delx-wellness-hermes"><img src="https://img.shields.io/badge/HERMES-profile_setup-10B981?style=for-the-badge&labelColor=0F172A" alt="Hermes profile setup" /></a>
   <a href="https://github.com/davidmosiah/delx-wellness"><img src="https://img.shields.io/badge/Google%20Health-4285F4?style=for-the-badge&labelColor=0F172A&logoColor=white" alt="Google Health" /></a>
 </p>
 
-> ⚡ **One-command install** with [Delx Wellness for Hermes](https://github.com/davidmosiah/delx-wellness-hermes):
-> `npx -y delx-wellness-hermes setup` &mdash; preconfigures this connector and the other 8 in a dedicated Hermes profile.
+> **[Set up Google Health](https://wellness.delx.ai/connectors/google-health)** and connect your MCP client. Ask your agent to call `google_health_connection_status` to check the connection before requesting any readings.
 >
-> Or wire it standalone into Claude Desktop / Cursor / ChatGPT Desktop &mdash; see the install section below.
+> **Try one connector.** Choose Hermes or OpenClaw below. Either command shows the configuration without saving a profile.
+> The commands use verified GitHub releases. The installers on npm may select older connector versions.
+>
+> [Hermes 0.4.0 and checksum](https://github.com/davidmosiah/delx-wellness-hermes/releases/tag/v0.4.0)
+>
+> ```sh
+> npx --yes --ignore-scripts https://github.com/davidmosiah/delx-wellness-hermes/releases/download/v0.4.0/delx-wellness-hermes-0.4.0.tgz install --connectors google_health --dry-run
+> ```
+>
+> [OpenClaw 0.3.0 and checksum](https://github.com/davidmosiah/delx-wellness-openclaw/releases/tag/v0.3.0)
+>
+> ```sh
+> npx --yes --ignore-scripts https://github.com/davidmosiah/delx-wellness-openclaw/releases/download/v0.3.0/delx-wellness-openclaw-0.3.0.tgz install --connectors google_health --dry-run
+> ```
+>
+> Compare the preview with the [published connector versions](https://github.com/davidmosiah/delx-wellness/blob/main/docs/release-index.md). Back up an existing profile and include every connector you want to keep before applying changes.
 
 > **What's new in 0.8.0 (2026-11-05):** local-only loopback HTTP hardening, validated/bounded profiles (256 KiB, symlink rejection), input limits & compressed-body rejection, timezone-aware `daily_summary` / `weekly_summary` / `daily_rollup`, PKCE S256 + 128-bit state, headless OAuth (`auth --manual`), and dual MCP/CLI [`skill/SKILL.md`](skill/SKILL.md) surface. See [migration notes](docs/migration-0.8.0.md) · [CHANGELOG.md](CHANGELOG.md).
 
@@ -58,7 +72,7 @@ health measurements. A static preflight is available before OAuth with
 | Star if the project earned it | [stargazers](https://github.com/davidmosiah/google-health-mcp/stargazers) |
 | Headless auth walkthrough (SSH / WSL / containers) | [docs/headless-auth-walkthrough.md](docs/headless-auth-walkthrough.md) |
 | Compose with other wearables | [`delx-living-body`](https://github.com/davidmosiah/delx-living-body) |
-| One-command Hermes pack | [`delx-wellness-hermes`](https://github.com/davidmosiah/delx-wellness-hermes) |
+| Hermes profile and skills | [`delx-wellness-hermes`](https://github.com/davidmosiah/delx-wellness-hermes) |
 | Full registry | [`delx-wellness`](https://github.com/davidmosiah/delx-wellness) |
 
 ---
@@ -84,7 +98,7 @@ Env: `GOOGLE_HEALTH_MCP_HOST`, `GOOGLE_HEALTH_MCP_PORT`, `GOOGLE_HEALTH_MCP_TRAN
 
 - **Install one connector** — `npx -y google-health-mcp-unofficial setup`
 - **Run it in** Claude · Cursor · ChatGPT · Hermes · OpenClaw — see the [client examples](https://github.com/davidmosiah/delx-wellness/tree/main/examples).
-- **Local-first** — your tokens never leave your machine ([privacy](#privacy--what-runs-offline)).
+- **Local-first** — the local server authenticates requests to Google ([privacy](#privacy--what-runs-offline)).
 - **Which connector should I use?** — see the [front-door guide](https://github.com/davidmosiah/delx-wellness#which-connector-should-i-use).
 
 > **Beta status:** Google Health API v4 is live for builders but still evolving. Google's release notes show scope and data-type changes continuing after launch, so this connector stays in early beta and points testers to safe read-only validation paths before public production use.
@@ -343,7 +357,7 @@ The full [Delx Wellness](https://wellness.delx.ai) connector library:
 | Polar | [`polar-mcp-unofficial`](https://www.npmjs.com/package/polar-mcp-unofficial) | [polar-mcp](https://github.com/davidmosiah/polar-mcp) |
 | Nourish (nutrition) | [`wellness-nourish`](https://www.npmjs.com/package/wellness-nourish) | [wellness-nourish](https://github.com/davidmosiah/wellness-nourish) |
 
-**One-command setup for Hermes** — preconfigures every connector above plus wellness skills + onboarding: [`delx-wellness-hermes`](https://github.com/davidmosiah/delx-wellness-hermes).
+**Hermes profiles** let you choose connectors and add wellness skills. See [`delx-wellness-hermes`](https://github.com/davidmosiah/delx-wellness-hermes).
 
 <!-- /delx-wellness see-also -->
 
