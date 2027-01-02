@@ -32,6 +32,54 @@ npx -y google-health-mcp-unofficial coverage --json
 The static plan does not call Google APIs. It returns the data types and the
 read-only operations that should be checked later with a real account.
 
+## One-type example
+
+In your MCP client, select this connector and ask about support for steps.
+For a structured answer the host can send these arguments to
+`google_health_data_type_coverage`.
+
+```json
+{"live": false, "data_types": ["steps"], "response_format": "json"}
+```
+
+Here is the expected subset of the report for the bundled catalog. This is
+a worked example. It contains no live account results.
+
+```json
+{
+  "mode": "plan",
+  "totals": {
+    "data_types": 1,
+    "operations": 3,
+    "ok": 0,
+    "error": 0,
+    "skipped": 3
+  }
+}
+```
+
+Read `data_types[0].supports` for the three connector operations
+(`list`, `reconcile`, `rollup`). The upstream names in
+`official_operations` can differ. The row's scope describes a requirement.
+Use a separate local status check to inspect granted scopes. Plan mode reads the bundled table without
+contacting Google. Your chat client still handles the prompt and response.
+
+| What the user asks | Next step |
+| --- | --- |
+| “Can this connector check steps?” | Show the plan above. Stop after reporting the supported operations. |
+| “Can you check my steps?” | If the intent is unclear, ask whether they want the catalog or an account reading and for what date. Keep live mode off pending clarification. |
+| “I saw three skipped checks. Was I inactive?” | Explain that no measurements were requested. Never turn a skipped check, unavailable date or failed read into zero steps. |
+
+After an explicitly requested, authorized **live coverage check**, an
+`ok` result refers to an operation. Its point-count bucket describes the
+response to that particular query. Neither gives a daily step total.
+Preserve individual errors and distinguish an empty response from an
+unavailable source. Keep account data and credentials out of issues.
+
+For maintainers, the [input schema](../src/schemas/common.ts),
+[tool routing](../src/tools/google-health-tools.ts) and
+[steps catalog entry](../src/constants.ts) define this example.
+
 ## Live Read-Only Validation
 
 After setup and OAuth:

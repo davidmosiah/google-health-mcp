@@ -48,6 +48,21 @@
 
 > **What's new in 0.8.0 (2026-11-05):** local-only loopback HTTP hardening, validated/bounded profiles (256 KiB, symlink rejection), input limits & compressed-body rejection, timezone-aware `daily_summary` / `weekly_summary` / `daily_rollup`, PKCE S256 + 128-bit state, headless OAuth (`auth --manual`), and dual MCP/CLI [`skill/SKILL.md`](skill/SKILL.md) surface. See [migration notes](docs/migration-0.8.0.md) · [CHANGELOG.md](CHANGELOG.md).
 
+## What can I check before connecting my account?
+
+In a chat where this connector is installed, try this question.
+
+> Which step-count operations does the connector support? Use
+> `google_health_data_type_coverage` for `steps` with `live: false`.
+> Use only the local catalog. Do not read my account.
+
+A useful reply names **list, reconcile and rollup**. All three checks should
+say **skipped** in plan mode. That tells you what the connector can try.
+Your step count and account permissions are still unknown.
+
+See [the one-type example and how to interpret missing data](docs/data-coverage.md#one-type-example)
+for the exact input and expected fields.
+
 ## Highest-leverage contribution — real-account coverage
 
 If you have Fitbit, Pixel Watch, Android health data or Google Health API v4
